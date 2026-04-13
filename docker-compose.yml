@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  churn-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: churn-prediction-api:latest
+    container_name: churn-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount models directory so updated artifacts can be hot-swapped without
+      # rebuilding the image.  Remove this volume if you prefer baking the
+      # models into the image at build time.
+      - ./models:/app/models:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Optional nginx reverse proxy — uncomment to enable TLS termination /
+  # load-balancing in front of the API.
+  #
+  # nginx:
+  #   image: nginx:1.25-alpine
+  #   container_name: churn-nginx
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+  #     - ./nginx/certs:/etc/nginx/certs:ro
+  #   depends_on:
+  #     - churn-api
